@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Min logg – PeakChecker</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏔</text></svg>" />
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav class="nav">
+  <a href="index.html" class="nav-brand">
+    <span class="logo-icon">🏔</span>
+    Peak<span>Checker</span>
+  </a>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link">Utforsk topper</a>
+    <a href="min-logg.html" class="nav-link active">Min logg</a>
+  </div>
+  <div class="nav-stats">
+    <div class="nav-badge"><strong id="nav-climbed">0</strong> / <span id="nav-total">300</span></div>
+    <span>bestegne</span>
+  </div>
+</nav>
+
+<div class="page">
+  <div class="mylog-page">
+
+    <!-- Header -->
+    <div class="mylog-header animate-fade-up">
+      <div class="page-title">Min fjelllogg 🏔</div>
+      <div class="page-subtitle">Dine bestigninger av Norges topper over 2000 meter</div>
+    </div>
+
+    <!-- Main progress -->
+    <div class="progress-bar-container animate-fade-up">
+      <div class="progress-bar-header">
+        <span class="progress-label">Totale fremgang</span>
+        <span class="progress-pct" id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:0.78rem;color:var(--stone)">
+        <span id="progress-label-left">0 bestegne</span>
+        <span id="progress-label-right">300 topper totalt</span>
+      </div>
+    </div>
+
+    <!-- Stats cards -->
+    <div class="stats-grid animate-fade-up">
+      <div class="stat-card">
+        <div class="stat-card-label">Topper bestegne</div>
+        <div class="stat-card-value" id="stat-climbed">0</div>
+        <div class="stat-card-sub">av <span id="stat-total">300</span> topper</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Høyeste topp</div>
+        <div class="stat-card-value" id="stat-highest">–</div>
+        <div class="stat-card-sub" id="stat-highest-name">Ikke bestegne enda</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Siste bestigningsdato</div>
+        <div class="stat-card-value" id="stat-last-date" style="font-size:1.3rem">–</div>
+        <div class="stat-card-sub" id="stat-last-peak">–</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Gjenstående</div>
+        <div class="stat-card-value" id="stat-remaining">300</div>
+        <div class="stat-card-sub">topper å bestige</div>
+      </div>
+    </div>
+
+    <!-- Badges -->
+    <div class="section-header animate-fade-up">
+      <div class="section-title">Badges</div>
+    </div>
+    <div class="badges-grid animate-fade-up" id="badges-grid"></div>
+
+    <!-- Area progress -->
+    <div class="section-header animate-fade-up">
+      <div class="section-title">Fremgang per fjellområde</div>
+    </div>
+    <div class="area-grid animate-fade-up" id="area-grid"></div>
+
+    <!-- Climbed peaks list -->
+    <div class="section-header animate-fade-up">
+      <div class="section-title" id="log-list-title">Bestigningslogg</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input type="text" class="search-input" style="width:200px;padding:7px 12px;font-size:0.8rem" placeholder="Søk i logg..." id="log-search" oninput="filterLog(this.value)" />
+        <select class="sort-select" style="width:auto;padding:7px 10px;font-size:0.8rem" onchange="sortLog(this.value)">
+          <option value="date_desc">Nyeste først</option>
+          <option value="date_asc">Eldste først</option>
+          <option value="elevation_desc">Høyest først</option>
+          <option value="name_asc">Navn A–Å</option>
+        </select>
+      </div>
+    </div>
+    <div class="log-list animate-fade-up" id="log-list"></div>
+
+    <!-- Export -->
+    <div style="margin-top:40px;padding:24px;background:var(--card-bg);border:1px solid var(--border);border-radius:var(--radius);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px" class="animate-fade-up">
+      <div>
+        <div style="font-weight:600;margin-bottom:4px">Eksporter din logg</div>
+        <div style="font-size:0.85rem;color:var(--stone)">Last ned din bestigningslogg som JSON-fil</div>
+      </div>
+      <button class="btn btn-ghost" onclick="exportJSON()">↓ Eksporter JSON</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div class="modal-overlay" id="edit-modal" onclick="onOverlayClick(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="edit-modal-title">–</div>
+        <div class="modal-elevation" id="edit-modal-sub">–</div>
+      </div>
+      <button class="modal-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <form id="edit-form" onsubmit="submitEdit(event)">
+      <div class="form-group">
+        <label class="form-label">Dato</label>
+        <input type="date" class="form-input" id="edit-date" required />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vurdering</label>
+        <div class="star-rating" id="edit-stars">
+          <input type="radio" name="edit-rating" id="estar5" value="5" /><label for="estar5">★</label>
+          <input type="radio" name="edit-rating" id="estar4" value="4" /><label for="estar4">★</label>
+          <input type="radio" name="edit-rating" id="estar3" value="3" /><label for="estar3">★</label>
+          <input type="radio" name="edit-rating" id="estar2" value="2" /><label for="estar2">★</label>
+          <input type="radio" name="edit-rating" id="estar1" value="1" /><label for="estar1">★</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Kommentar</label>
+        <textarea class="form-input form-textarea" id="edit-comment" placeholder="Hvordan var turen?"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Forhold</label>
+        <input type="text" class="form-input" id="edit-conditions" placeholder="Vær, snø, bre..." />
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-success" style="flex:1">Lagre endringer</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="deleteCurrentLog()">Slett</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="peaks-data.js"></script>
+<script src="app.js"></script>
+<script>
+
+APP.load();
+
+const BADGES = [
+  { id: "galdhopiggen", icon: "🥇", name: "Galdhøpiggen", desc: "Bestegne Norges høyeste topp", check: s => s.climbedPeaks.some(p => p.id === 1) },
+  { id: "jotunheimen10", icon: "🏔", name: "Jotunheimen-samler", desc: "10+ topper i Jotunheimen", check: s => s.climbedPeaks.filter(p => p.area === "Jotunheimen").length >= 10 },
+  { id: "all-jotunheimen", icon: "⛰", name: "Jotunheimen-mester", desc: "Alle Jotunheimen-topper", check: s => { const tot = ALL_PEAKS.filter(p=>p.area==="Jotunheimen").length; return s.climbedPeaks.filter(p=>p.area==="Jotunheimen").length >= tot; } },
+  { id: "snohetta", icon: "❄️", name: "Dovrekongen", desc: "Bestegne Snøhetta", check: s => s.climbedPeaks.some(p => p.id === 66) },
+  { id: "rondane", icon: "🦌", name: "Rondane-vandrer", desc: "Alle Rondane-topper", check: s => { const tot = ALL_PEAKS.filter(p=>p.area==="Rondane").length; return s.climbedPeaks.filter(p=>p.area==="Rondane").length >= tot; } },
+  { id: "storen", icon: "🧗", name: "Klatrer", desc: "Bestegne Store Skagastølstind", check: s => s.climbedPeaks.some(p => p.id === 11) },
+  { id: "10peaks", icon: "🔟", name: "10-klubben", desc: "10 topper bestegne", check: s => s.climbed >= 10 },
+  { id: "25peaks", icon: "🥈", name: "25-klubben", desc: "25 topper bestegne", check: s => s.climbed >= 25 },
+  { id: "50peaks", icon: "🥇", name: "50-klubben", desc: "50 topper bestegne", check: s => s.climbed >= 50 },
+  { id: "100peaks", icon: "💯", name: "100-klubben", desc: "100 topper bestegne", check: s => s.climbed >= 100 },
+  { id: "200peaks", icon: "🎯", name: "200-klubben", desc: "200 topper bestegne", check: s => s.climbed >= 200 },
+  { id: "300peaks", icon: "👑", name: "Tindekongen", desc: "Alle 300 topper!", check: s => s.climbed >= 300 },
+];
+
+let logSearch = "";
+let logSort = "date_desc";
+let editPeakId = null;
+
+function renderPage() {
+  const stats = APP.getStats();
+
+  // Update nav
+  document.getElementById("nav-climbed").textContent = stats.climbed;
+  document.getElementById("nav-total").textContent = stats.total;
+
+  // Progress
+  const pct = ((stats.climbed / stats.total) * 100).toFixed(1);
+  document.getElementById("progress-pct").textContent = pct + "%";
+  document.getElementById("progress-fill").style.width = pct + "%";
+  document.getElementById("progress-label-left").textContent = stats.climbed + " bestegne";
+  document.getElementById("progress-label-right").textContent = stats.total + " topper totalt";
+
+  // Stats
+  document.getElementById("stat-climbed").textContent = stats.climbed;
+  document.getElementById("stat-total").textContent = stats.total;
+  document.getElementById("stat-remaining").textContent = stats.total - stats.climbed;
+
+  if (stats.highest) {
+    document.getElementById("stat-highest").textContent = stats.highest.elevation + " m";
+    document.getElementById("stat-highest-name").textContent = stats.highest.name;
+  }
+
+  if (stats.lastDate) {
+    const lastPeaks = stats.climbedPeaks.filter(p => {
+      const a = APP.getAscent(p.id);
+      return a && a.date === stats.lastDate;
+    });
+    document.getElementById("stat-last-date").textContent = formatDate(stats.lastDate);
+    document.getElementById("stat-last-peak").textContent = lastPeaks.length > 0 ? lastPeaks[0].name : "";
+  }
+
+  // Badges
+  const badgesHtml = BADGES.map(b => {
+    const earned = b.check(stats);
+    return `
+      <div class="badge-card${earned ? " earned" : ""}">
+        <div class="badge-icon">${b.icon}</div>
+        <div class="badge-name">${b.name}</div>
+        <div class="badge-desc">${b.desc}</div>
+      </div>
+    `;
+  }).join("");
+  document.getElementById("badges-grid").innerHTML = badgesHtml;
+
+  // Area progress
+  const areaHtml = AREAS.map(area => {
+    const d = stats.byArea[area];
+    const pct = d.total > 0 ? Math.round((d.climbed / d.total) * 100) : 0;
+    return `
+      <div class="area-card">
+        <div class="area-card-name">${area}</div>
+        <div class="area-card-count">${d.climbed} / ${d.total} topper</div>
+        <div class="area-progress-track">
+          <div class="area-progress-fill" style="width:${pct}%"></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+  document.getElementById("area-grid").innerHTML = areaHtml;
+
+  // Log list
+  renderLogList(stats);
+}
+
+function renderLogList(stats) {
+  let peaks = [...stats.climbedPeaks];
+
+  if (logSearch) {
+    const q = logSearch.toLowerCase();
+    peaks = peaks.filter(p => p.name.toLowerCase().includes(q) || p.area.toLowerCase().includes(q));
+  }
+
+  // Sort
+  switch (logSort) {
+    case "date_desc":
+      peaks.sort((a, b) => {
+        const da = APP.getAscent(a.id)?.date || "";
+        const db = APP.getAscent(b.id)?.date || "";
+        return db.localeCompare(da);
+      });
+      break;
+    case "date_asc":
+      peaks.sort((a, b) => {
+        const da = APP.getAscent(a.id)?.date || "";
+        const db = APP.getAscent(b.id)?.date || "";
+        return da.localeCompare(db);
+      });
+      break;
+    case "elevation_desc":
+      peaks.sort((a, b) => b.elevation - a.elevation);
+      break;
+    case "name_asc":
+      peaks.sort((a, b) => a.name.localeCompare(b.name, "no"));
+      break;
+  }
+
+  document.getElementById("log-list-title").textContent = `Bestigningslogg (${peaks.length})`;
+
+  if (peaks.length === 0) {
+    document.getElementById("log-list").innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🏔</div>
+        <div class="empty-title">${logSearch ? "Ingen treff" : "Ingen bestigninger loggført ennå"}</div>
+        <div class="empty-text">${logSearch ? "Prøv et annet søk" : "Gå til utforsk-siden og logg din første topp!"}</div>
+        ${!logSearch ? `<a href="index.html" class="btn btn-primary btn-sm">Utforsk topper →</a>` : ""}
+      </div>
+    `;
+    return;
+  }
+
+  document.getElementById("log-list").innerHTML = peaks.map(p => {
+    const ascent = APP.getAscent(p.id);
+    const stars = ascent && ascent.rating ? getStarRating(ascent.rating) : "";
+    return `
+      <div class="log-item" onclick="openEditModal(${p.id})">
+        <span class="log-item-rank">#${p.rank}</span>
+        <div style="flex:1;min-width:0">
+          <div class="log-item-name">${p.name}</div>
+          ${ascent && ascent.comment ? `<div style="font-size:0.78rem;color:var(--stone);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px">"${ascent.comment}"</div>` : ""}
+        </div>
+        <span class="log-item-area">${p.area}</span>
+        <span class="log-item-elevation">${p.elevation} m</span>
+        ${ascent && ascent.date ? `<span class="log-item-date">${formatDate(ascent.date)}</span>` : ""}
+        ${stars ? `<span class="log-item-stars">${stars}</span>` : ""}
+      </div>
+    `;
+  }).join("");
+}
+
+function filterLog(val) {
+  logSearch = val.trim();
+  renderLogList(APP.getStats());
+}
+
+function sortLog(val) {
+  logSort = val;
+  renderLogList(APP.getStats());
+}
+
+function openEditModal(peakId) {
+  editPeakId = peakId;
+  const peak = getPeakById(peakId);
+  const ascent = APP.getAscent(peakId);
+  if (!peak || !ascent) return;
+
+  document.getElementById("edit-modal-title").textContent = peak.name;
+  document.getElementById("edit-modal-sub").textContent = `${peak.elevation} moh. · ${peak.area}`;
+  document.getElementById("edit-date").value = ascent.date || "";
+  document.getElementById("edit-comment").value = ascent.comment || "";
+  document.getElementById("edit-conditions").value = ascent.conditions || "";
+
+  document.querySelectorAll('[name="edit-rating"]').forEach(r => r.checked = false);
+  if (ascent.rating) {
+    const r = document.getElementById("estar" + ascent.rating);
+    if (r) r.checked = true;
+  }
+
+  document.getElementById("edit-modal").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function closeEditModal() {
+  document.getElementById("edit-modal").classList.remove("open");
+  document.body.style.overflow = "";
+  editPeakId = null;
+}
+
+function onOverlayClick(e) {
+  if (e.target === e.currentTarget) closeEditModal();
+}
+
+function submitEdit(e) {
+  e.preventDefault();
+  if (!editPeakId) return;
+
+  const rating = parseInt(document.querySelector('[name="edit-rating"]:checked')?.value || "0");
+  APP.logAscent(editPeakId, {
+    date: document.getElementById("edit-date").value,
+    comment: document.getElementById("edit-comment").value,
+    conditions: document.getElementById("edit-conditions").value,
+    rating,
+  });
+
+  closeEditModal();
+  renderPage();
+  showToast("Logg oppdatert!");
+}
+
+function deleteCurrentLog() {
+  if (!editPeakId) return;
+  APP.removeAscent(editPeakId);
+  closeEditModal();
+  renderPage();
+  showToast("Logg slettet");
+}
+
+function exportJSON() {
+  const data = {
+    exported: new Date().toISOString(),
+    version: APP.version,
+    ascents: Object.entries(APP.state.ascents).map(([id, a]) => {
+      const peak = getPeakById(parseInt(id));
+      return { id: parseInt(id), name: peak?.name, elevation: peak?.elevation, area: peak?.area, ...a };
+    })
+  };
+
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "peakchecker-logg.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Logg eksportert!");
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast success show";
+  setTimeout(() => el.classList.remove("show"), 3000);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeEditModal();
+});
+
+renderPage();
+
+</script>
+</body>
+</html>

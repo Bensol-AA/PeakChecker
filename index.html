@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PeakChecker – Norges 2000-metere</title>
+  <meta name="description" content="Logg og utforsk Norges 300 topper over 2000 meter. Track dine bestigninger, filtrer etter område og vanskelighetsgrad." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏔</text></svg>" />
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav class="nav">
+  <a href="index.html" class="nav-brand">
+    <span class="logo-icon">🏔</span>
+    Peak<span>Checker</span>
+  </a>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link active">Utforsk topper</a>
+    <a href="min-logg.html" class="nav-link">Min logg</a>
+  </div>
+  <div class="nav-stats">
+    <div class="nav-badge"><strong id="nav-climbed">0</strong> / <span id="nav-total">300</span></div>
+    <span>bestegne</span>
+  </div>
+</nav>
+
+<div class="page explore-layout">
+
+  <!-- ── Sidebar / Filters ── -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Filtre</span>
+      <button class="filter-clear" onclick="clearFilters()">Nullstill</button>
+    </div>
+
+    <!-- Search -->
+    <div class="filter-section">
+      <label class="filter-label">Søk</label>
+      <input type="text" class="search-input" placeholder="Fjellnavn, kommune..." id="filter-search" oninput="onSearchInput(this.value)" />
+    </div>
+
+    <!-- Status -->
+    <div class="filter-section">
+      <label class="filter-label">Status</label>
+      <div class="radio-group">
+        <input type="radio" class="radio-check" name="status" id="status-all" value="all" checked />
+        <label class="radio-label" for="status-all">Alle</label>
+        <input type="radio" class="radio-check" name="status" id="status-climbed" value="climbed" />
+        <label class="radio-label" for="status-climbed">✓ Bestegne</label>
+        <input type="radio" class="radio-check" name="status" id="status-unclimbed" value="unclimbed" />
+        <label class="radio-label" for="status-unclimbed">Ikke bestegne</label>
+      </div>
+    </div>
+
+    <!-- Area -->
+    <div class="filter-section">
+      <label class="filter-label">Fjellområde</label>
+      <div class="pill-group" id="area-filters"></div>
+    </div>
+
+    <!-- Difficulty -->
+    <div class="filter-section">
+      <label class="filter-label">Vanskelighetsgrad</label>
+      <div class="pill-group" id="difficulty-filters">
+        <input type="checkbox" class="pill-check" id="diff-easy" value="easy" />
+        <label class="pill-label" for="diff-easy">🟢 Enkel</label>
+        <input type="checkbox" class="pill-check" id="diff-moderate" value="moderate" />
+        <label class="pill-label" for="diff-moderate">🟡 Moderat</label>
+        <input type="checkbox" class="pill-check" id="diff-hard" value="hard" />
+        <label class="pill-label" for="diff-hard">🟠 Krevende</label>
+        <input type="checkbox" class="pill-check" id="diff-climbing" value="climbing" />
+        <label class="pill-label" for="diff-climbing">🔴 Klatring</label>
+      </div>
+    </div>
+
+    <!-- Season -->
+    <div class="filter-section">
+      <label class="filter-label">Sesong</label>
+      <div class="pill-group">
+        <input type="checkbox" class="pill-check" id="season-summer" value="summer" />
+        <label class="pill-label" for="season-summer">☀️ Sommer</label>
+        <input type="checkbox" class="pill-check" id="season-winter" value="winter" />
+        <label class="pill-label" for="season-winter">❄️ Vinter</label>
+      </div>
+    </div>
+
+    <!-- Elevation range -->
+    <div class="filter-section">
+      <label class="filter-label">Høyde (moh.)</label>
+      <div class="range-row">
+        <span class="range-value" id="elev-min-val">2000</span>
+        <span class="range-value" id="elev-max-val">2469</span>
+      </div>
+      <input type="range" class="range-input" id="elev-min" min="2000" max="2469" value="2000" oninput="onRangeChange()" />
+      <input type="range" class="range-input" id="elev-max" min="2000" max="2469" value="2469" oninput="onRangeChange()" />
+    </div>
+
+    <!-- Primary factor range -->
+    <div class="filter-section">
+      <label class="filter-label">Primærfaktor (m)</label>
+      <div class="range-row">
+        <span class="range-value" id="pf-min-val">0</span>
+        <span class="range-value" id="pf-max-val">2469</span>
+      </div>
+      <input type="range" class="range-input" id="pf-min" min="0" max="2469" value="0" oninput="onRangeChange()" />
+      <input type="range" class="range-input" id="pf-max" min="0" max="2469" value="2469" oninput="onRangeChange()" />
+    </div>
+
+    <!-- Sort -->
+    <div class="filter-section">
+      <label class="filter-label">Sortering</label>
+      <select class="sort-select" id="sort-select" onchange="onSortChange(this.value)">
+        <option value="elevation_desc">Høyde (høyest først)</option>
+        <option value="elevation_asc">Høyde (lavest først)</option>
+        <option value="name_asc">Navn (A–Å)</option>
+        <option value="name_desc">Navn (Å–A)</option>
+        <option value="pf_desc">Primærfaktor (størst)</option>
+        <option value="pf_asc">Primærfaktor (minst)</option>
+      </select>
+    </div>
+
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main-content">
+    <div class="toolbar">
+      <span class="results-count" id="results-count">Laster...</span>
+      <div class="view-toggle">
+        <button class="view-btn active" id="btn-grid" onclick="setView('grid')" title="Kortvisning">⊞</button>
+        <button class="view-btn" id="btn-table" onclick="setView('table')" title="Tabellvisning">☰</button>
+      </div>
+    </div>
+
+    <div id="peaks-container"></div>
+    <div class="pagination" id="pagination"></div>
+  </main>
+</div>
+
+<!-- ── Log Modal ── -->
+<div class="modal-overlay" id="log-modal" onclick="onOverlayClick(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="modal-peak-name">–</div>
+        <div class="modal-elevation" id="modal-peak-elevation">–</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <div id="modal-existing-log"></div>
+
+    <form id="log-form" onsubmit="submitLog(event)">
+      <div class="form-group">
+        <label class="form-label">Dato for bestigningen</label>
+        <input type="date" class="form-input" id="log-date" required />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Vurdering</label>
+        <div class="star-rating" id="star-rating">
+          <input type="radio" name="rating" id="star5" value="5" /><label for="star5">★</label>
+          <input type="radio" name="rating" id="star4" value="4" /><label for="star4">★</label>
+          <input type="radio" name="rating" id="star3" value="3" /><label for="star3">★</label>
+          <input type="radio" name="rating" id="star2" value="2" /><label for="star2">★</label>
+          <input type="radio" name="rating" id="star1" value="1" /><label for="star1">★</label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Kommentar</label>
+        <textarea class="form-input form-textarea" id="log-comment" placeholder="Hvordan var turen? Rute, vær, opplevelse..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Forhold</label>
+        <input type="text" class="form-input" id="log-conditions" placeholder="f.eks. Klarvær, snø på toppen, bre-kryss..." />
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-success" style="flex:1">✓ Lagre bestigningslogg</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="delete-log-btn" onclick="deleteLog()" style="display:none">Slett</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── Toast ── -->
+<div class="toast" id="toast"></div>
+
+<script src="peaks-data.js"></script>
+<script src="app.js"></script>
+<script>
+
+// ── Pagination state ──
+const PAGE_SIZE = 48;
+let currentPage = 1;
+let activePeakId = null;
+
+// ── Init ──
+APP.load();
+buildAreaFilters();
+initFilterListeners();
+renderAll();
+updateNavStats();
+
+function buildAreaFilters() {
+  const container = document.getElementById("area-filters");
+  AREAS.forEach(area => {
+    const id = "area-" + area.replace(/\s+/g, "-");
+    container.innerHTML += `
+      <input type="checkbox" class="pill-check" id="${id}" value="${area}" />
+      <label class="pill-label" for="${id}">${area}</label>
+    `;
+  });
+}
+
+function initFilterListeners() {
+  // Area checkboxes
+  document.getElementById("area-filters").addEventListener("change", applyFilters);
+  document.getElementById("difficulty-filters").addEventListener("change", applyFilters);
+
+  // Season
+  document.getElementById("season-summer").addEventListener("change", applyFilters);
+  document.getElementById("season-winter").addEventListener("change", applyFilters);
+
+  // Status radios
+  document.querySelectorAll('[name="status"]').forEach(r => r.addEventListener("change", applyFilters));
+}
+
+function onSearchInput(val) {
+  APP.state.filters.search = val.trim();
+  currentPage = 1;
+  renderAll();
+}
+
+function onRangeChange() {
+  const eMin = parseInt(document.getElementById("elev-min").value);
+  const eMax = parseInt(document.getElementById("elev-max").value);
+  const pfMin = parseInt(document.getElementById("pf-min").value);
+  const pfMax = parseInt(document.getElementById("pf-max").value);
+
+  document.getElementById("elev-min-val").textContent = Math.min(eMin, eMax);
+  document.getElementById("elev-max-val").textContent = Math.max(eMin, eMax);
+  document.getElementById("pf-min-val").textContent = Math.min(pfMin, pfMax);
+  document.getElementById("pf-max-val").textContent = Math.max(pfMin, pfMax);
+
+  APP.state.filters.minElevation = Math.min(eMin, eMax);
+  APP.state.filters.maxElevation = Math.max(eMin, eMax);
+  APP.state.filters.minPF = Math.min(pfMin, pfMax);
+  APP.state.filters.maxPF = Math.max(pfMin, pfMax);
+
+  currentPage = 1;
+  renderAll();
+}
+
+function applyFilters() {
+  APP.state.filters.areas = [...document.querySelectorAll('#area-filters .pill-check:checked')].map(c => c.value);
+  APP.state.filters.difficulties = [...document.querySelectorAll('#difficulty-filters .pill-check:checked')].map(c => c.value);
+  APP.state.filters.seasons = [
+    document.getElementById("season-summer").checked ? "summer" : null,
+    document.getElementById("season-winter").checked ? "winter" : null,
+  ].filter(Boolean);
+  APP.state.filters.status = document.querySelector('[name="status"]:checked').value;
+  currentPage = 1;
+  renderAll();
+}
+
+function onSortChange(val) {
+  APP.state.sort = val;
+  renderAll();
+}
+
+function setView(v) {
+  APP.state.view = v;
+  document.getElementById("btn-grid").classList.toggle("active", v === "grid");
+  document.getElementById("btn-table").classList.toggle("active", v === "table");
+  renderAll();
+}
+
+function clearFilters() {
+  APP.state.filters = { search:"", areas:[], difficulties:[], seasons:[], minElevation:2000, maxElevation:2469, minPF:0, maxPF:2469, status:"all" };
+  document.getElementById("filter-search").value = "";
+  document.querySelectorAll(".pill-check, .pill-check, #season-summer, #season-winter").forEach(c => c.checked = false);
+  document.getElementById("status-all").checked = true;
+  document.getElementById("elev-min").value = 2000;
+  document.getElementById("elev-max").value = 2469;
+  document.getElementById("pf-min").value = 0;
+  document.getElementById("pf-max").value = 2469;
+  document.getElementById("elev-min-val").textContent = "2000";
+  document.getElementById("elev-max-val").textContent = "2469";
+  document.getElementById("pf-min-val").textContent = "0";
+  document.getElementById("pf-max-val").textContent = "2469";
+  currentPage = 1;
+  renderAll();
+}
+
+// ── Render ──────────────────────────────────────────────
+function renderAll() {
+  const peaks = APP.getFilteredPeaks();
+  const total = peaks.length;
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pagePeaks = peaks.slice(start, start + PAGE_SIZE);
+
+  document.getElementById("results-count").innerHTML = `<strong>${total}</strong> topper`;
+
+  const container = document.getElementById("peaks-container");
+
+  if (total === 0) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-title">Ingen topper matcher filteret</div>
+        <div class="empty-text">Prøv å justere filtrene dine</div>
+        <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Nullstill filtre</button>
+      </div>
+    `;
+    document.getElementById("pagination").innerHTML = "";
+    return;
+  }
+
+  if (APP.state.view === "grid") {
+    container.innerHTML = `<div class="peaks-grid">${pagePeaks.map(renderPeakCard).join("")}</div>`;
+  } else {
+    container.innerHTML = renderTable(pagePeaks);
+  }
+
+  renderPagination(total, peaks);
+}
+
+function renderPeakCard(p) {
+  const climbed = APP.isClimbed(p.id);
+  const diff = difficultyInfo(p.difficulty);
+  const color = elevationColor(p.elevation);
+  const ascent = APP.getAscent(p.id);
+
+  return `
+    <div class="peak-card${climbed ? " climbed" : ""}" onclick="openModal(${p.id})">
+      <div class="peak-elevation-bar" style="background: linear-gradient(90deg, ${color}88, ${color})"></div>
+      <div class="peak-card-header">
+        <div class="peak-rank">#${p.rank} Norge</div>
+        <div class="peak-name">${p.name}</div>
+        ${p.altName ? `<div class="peak-alt-name">"${p.altName}"</div>` : ""}
+        <div class="peak-elevation" style="color:${color}">${p.elevation}<span> moh.</span></div>
+      </div>
+      <div class="peak-card-meta">
+        <span class="meta-tag">📍 ${p.area}</span>
+        <span class="meta-tag pf-tag">PF: ${p.primaryFactor}m</span>
+        <span class="diff-badge diff-${p.difficulty}">${diff.icon} ${diff.label.split(" ")[0]}</span>
+        ${climbed ? `<span class="climbed-badge" style="margin-left:auto">✓ Bestegne${ascent && ascent.date ? " " + ascent.date.slice(0,4) : ""}</span>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function renderTable(peaks) {
+  return `
+    <div class="peaks-table-wrapper">
+      <table class="peaks-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Navn</th>
+            <th>Høyde</th>
+            <th>Prim.faktor</th>
+            <th>Område</th>
+            <th>Vanskelighet</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${peaks.map(p => {
+            const diff = difficultyInfo(p.difficulty);
+            const climbed = APP.isClimbed(p.id);
+            const ascent = APP.getAscent(p.id);
+            return `
+              <tr class="${climbed ? "climbed" : ""}" onclick="openModal(${p.id})">
+                <td class="table-rank" style="color:var(--stone);font-family:'DM Mono',monospace;font-size:0.75rem">${p.rank}</td>
+                <td><span class="table-name">${p.name}</span>${p.altName ? `<br><span style="font-size:0.75rem;color:var(--stone);font-style:italic">${p.altName}</span>` : ""}</td>
+                <td class="table-elevation">${p.elevation} m</td>
+                <td class="table-pf">${p.primaryFactor} m</td>
+                <td><span style="font-size:0.8rem;color:var(--mist)">${p.area}</span></td>
+                <td><span class="diff-badge diff-${p.difficulty}">${diff.icon} ${diff.label.split(" ")[0]}</span></td>
+                <td>${climbed ? `<span class="climbed-badge">✓${ascent && ascent.date ? " " + ascent.date.slice(0,4) : ""}</span>` : '<span style="color:var(--stone);font-size:0.8rem">–</span>'}</td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderPagination(total, peaks) {
+  const pages = Math.ceil(total / PAGE_SIZE);
+  if (pages <= 1) { document.getElementById("pagination").innerHTML = ""; return; }
+
+  let html = `<button class="page-btn" onclick="goToPage(${currentPage-1})" ${currentPage===1?"disabled":""}>←</button>`;
+
+  for (let i = 1; i <= pages; i++) {
+    if (i === 1 || i === pages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+      html += `<button class="page-btn${i===currentPage?" active":""}" onclick="goToPage(${i})">${i}</button>`;
+    } else if (i === currentPage - 3 || i === currentPage + 3) {
+      html += `<span style="color:var(--stone);padding:0 4px">…</span>`;
+    }
+  }
+
+  html += `<button class="page-btn" onclick="goToPage(${currentPage+1})" ${currentPage===pages?"disabled":""}>→</button>`;
+  document.getElementById("pagination").innerHTML = html;
+}
+
+function goToPage(p) {
+  currentPage = p;
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+// ── Modal ────────────────────────────────────────────────
+function openModal(peakId) {
+  activePeakId = peakId;
+  const peak = getPeakById(peakId);
+  if (!peak) return;
+
+  document.getElementById("modal-peak-name").textContent = peak.name;
+  document.getElementById("modal-peak-elevation").textContent = `${peak.elevation} moh. · ${peak.area}`;
+
+  const existing = APP.getAscent(peakId);
+  const existingContainer = document.getElementById("modal-existing-log");
+
+  if (existing) {
+    const stars = existing.rating ? getStarRating(existing.rating) : "";
+    existingContainer.innerHTML = `
+      <div class="existing-log">
+        <div class="existing-log-header">
+          <span class="existing-log-date">✓ Bestegne ${formatDate(existing.date)}</span>
+          ${stars ? `<span class="existing-log-stars">${stars}</span>` : ""}
+        </div>
+        ${existing.comment ? `<div class="existing-log-comment">"${existing.comment}"</div>` : ""}
+        ${existing.conditions ? `<div style="font-size:0.8rem;color:var(--stone)">⛅ ${existing.conditions}</div>` : ""}
+      </div>
+    `;
+    document.getElementById("log-date").value = existing.date || "";
+    document.getElementById("log-comment").value = existing.comment || "";
+    document.getElementById("log-conditions").value = existing.conditions || "";
+
+    if (existing.rating) {
+      const starInput = document.getElementById("star" + existing.rating);
+      if (starInput) starInput.checked = true;
+    }
+
+    document.getElementById("delete-log-btn").style.display = "inline-flex";
+  } else {
+    existingContainer.innerHTML = "";
+    document.getElementById("log-form").reset();
+    document.getElementById("log-date").value = new Date().toISOString().slice(0, 10);
+    document.getElementById("delete-log-btn").style.display = "none";
+  }
+
+  document.getElementById("log-modal").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  document.getElementById("log-modal").classList.remove("open");
+  document.body.style.overflow = "";
+  activePeakId = null;
+}
+
+function onOverlayClick(e) {
+  if (e.target === e.currentTarget) closeModal();
+}
+
+function submitLog(e) {
+  e.preventDefault();
+  if (!activePeakId) return;
+
+  const rating = parseInt(document.querySelector('[name="rating"]:checked')?.value || "0");
+  APP.logAscent(activePeakId, {
+    date: document.getElementById("log-date").value,
+    comment: document.getElementById("log-comment").value,
+    conditions: document.getElementById("log-conditions").value,
+    rating,
+  });
+
+  closeModal();
+  renderAll();
+  updateNavStats();
+
+  const peak = getPeakById(activePeakId);
+  showToast(`✓ ${peak ? peak.name : "Topp"} loggført!`);
+}
+
+function deleteLog() {
+  if (!activePeakId) return;
+  APP.removeAscent(activePeakId);
+  closeModal();
+  renderAll();
+  updateNavStats();
+  showToast("Logg slettet");
+}
+
+// ── Nav stats ────────────────────────────────────────────
+function updateNavStats() {
+  const stats = APP.getStats();
+  document.getElementById("nav-climbed").textContent = stats.climbed;
+  document.getElementById("nav-total").textContent = stats.total;
+}
+
+// ── Toast ─────────────────────────────────────────────────
+function showToast(msg, type = "success") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  setTimeout(() => el.classList.remove("show"), 3000);
+}
+
+// Keyboard close
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeModal();
+});
+
+</script>
+</body>
+</html>
